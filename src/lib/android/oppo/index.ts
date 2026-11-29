@@ -157,7 +157,7 @@ async function deleteDevice(imei: string) {
 
 async function completeDevice(imei: string) {
   const device = await getDevice(imei);
-  if (device?.deviceStatus !== DeviceStatus.activating)
+  if (device?.deviceStatus === DeviceStatus.activating)
     return deleteDevice(imei);
 
   const data = await sendCommand("/complete", { deviceUid: imei });

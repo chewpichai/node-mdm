@@ -143,7 +143,7 @@ async function deleteDevice(imei) {
 }
 async function completeDevice(imei) {
     const device = await getDevice(imei);
-    if (device?.deviceStatus !== types_1.DeviceStatus.activating)
+    if (device?.deviceStatus === types_1.DeviceStatus.activating)
         return deleteDevice(imei);
     const data = await sendCommand("/complete", { deviceUid: imei });
     logger_1.logger.log(`🚀 ~ ${imei} ~ completeDevice ~ data:`, data);
