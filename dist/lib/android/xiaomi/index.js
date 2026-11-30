@@ -56,8 +56,6 @@ async function uploadDevice(imei) {
 }
 async function getDevice(imei) {
     const { device: validatedDevice } = await (0, validate_1.queryDevice)(imei);
-    if (!validatedDevice)
-        return;
     const data = await sendCommand("/query/devices", {
         deviceList: [{ deviceUid: imei }],
     });
@@ -68,7 +66,7 @@ async function getDevice(imei) {
     return {
         id: 0,
         deviceStatus: getDeviceStatus(device.stateInfo.toLowerCase()),
-        phoneModel: validatedDevice.goodsInfo.goodsName,
+        phoneModel: validatedDevice?.goodsInfo.goodsName || "",
         description: "",
         serialNumber: imei,
         imei,

@@ -63,8 +63,6 @@ async function uploadDevice(imei: string): Promise<number> {
 
 async function getDevice(imei: string): Promise<MDMDevice | undefined> {
   const { device: validatedDevice } = await queryDevice(imei);
-  if (!validatedDevice) return;
-
   const data = await sendCommand("/query/devices", {
     deviceList: [{ deviceUid: imei }],
   });
@@ -75,7 +73,7 @@ async function getDevice(imei: string): Promise<MDMDevice | undefined> {
   return {
     id: 0,
     deviceStatus: getDeviceStatus(device.stateInfo.toLowerCase()),
-    phoneModel: validatedDevice.goodsInfo.goodsName,
+    phoneModel: validatedDevice?.goodsInfo.goodsName || "",
     description: "",
     serialNumber: imei,
     imei,

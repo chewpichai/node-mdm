@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import zlib from "zlib";
 import { DeviceStatus, MDMDevice } from "../../../types";
 import { logger } from "../../logger";
+import { queryDevice } from "../xiaomi/validate";
 import { AESUtils } from "./aesUtils";
 import { ErrorCode } from "./errorCode";
 import { PartnerResponse } from "./partnerResponse";
@@ -296,9 +297,7 @@ async function uploadDevice(imei: string): Promise<number> {
 }
 
 async function getDevice(imei: string): Promise<MDMDevice | undefined> {
-  // const { device: validatedDevice } = await queryDevice(imei);
-  // if (!validatedDevice) return;
-
+  const { device: validatedDevice } = await queryDevice(imei);
   const data = await sendCommand<{
     code: number;
     msg: string;
@@ -312,7 +311,7 @@ async function getDevice(imei: string): Promise<MDMDevice | undefined> {
   return {
     id: 0,
     deviceStatus: getDeviceStatus(data.content.financialStatus),
-    phoneModel: "",
+    phoneModel: validatedDevice?.goodsInfo.goodsName || "",
     description: "",
     serialNumber: imei,
     imei,
