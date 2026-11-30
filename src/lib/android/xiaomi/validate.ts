@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { logger } from "../../logger";
 
 const APP_ID = process.env.MI_APP_ID;
 const APP_KEY = process.env.MI_APP_KEY;
@@ -63,16 +64,23 @@ export async function queryDevice(imei: string): Promise<{
 }> {
   const bodyStr = buildBusinessBody(imei);
   const data = buildData(bodyStr);
-
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ data }).toString(),
   });
 
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  if (!res.ok) {
+    logger.error(
+      `🚀 ~ ${imei} ~ queryDevice ~ HTTP error:`,
+      res.status,
+      res.statusText
+    );
+    throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  }
 
   const json = await res.json();
+  logger.log(`🚀 ~ ${imei} ~ queryDevice ~ json:`, json);
   const { header = {}, body } = json;
 
   if (String(header.code) !== "200") {

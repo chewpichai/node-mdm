@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.queryDevice = queryDevice;
 const crypto_1 = __importDefault(require("crypto"));
+const logger_1 = require("../../logger");
 const APP_ID = process.env.MI_APP_ID;
 const APP_KEY = process.env.MI_APP_KEY;
 const ENDPOINT = "https://sgp-xmmionegw-outer.be.mi.com/mtop/orderfulfill/open/device/imei/query";
@@ -51,9 +52,12 @@ async function queryDevice(imei) {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ data }).toString(),
     });
-    if (!res.ok)
+    if (!res.ok) {
+        logger_1.logger.error(`🚀 ~ ${imei} ~ queryDevice ~ HTTP error:`, res.status, res.statusText);
         throw new Error(`HTTP ${res.status} ${res.statusText}`);
+    }
     const json = await res.json();
+    logger_1.logger.log(`🚀 ~ ${imei} ~ queryDevice ~ json:`, json);
     const { header = {}, body } = json;
     if (String(header.code) !== "200") {
         const hint = ERROR_HINTS[header.code] || "";
