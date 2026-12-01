@@ -30,7 +30,36 @@ async function sendCommand(url: string, body: Record<string, unknown>) {
   return data;
 }
 
+async function queryDevice(imei: string): Promise<
+  | {
+      imei: string;
+      brandName: string;
+      modelLabelName: string;
+      modelMarketName: string;
+      rom: number;
+      ram: number;
+      imei1: string;
+      imei2: string;
+      color: string;
+      dpmActDate: string;
+      senderCountryCode: string;
+      senderCountryName: string;
+    }
+  | undefined
+> {
+  const data = await sendCommand("/api/partner/model/v1/get", {
+    imei,
+    apiKey: API_KEY,
+  });
+  logger.log(`🚀 ~ ${imei} ~ queryDevice ~ data:`, data);
+  if (data.message.toLowerCase() !== "success") return;
+  return data.data;
+}
+
 async function uploadDevice(imei: string): Promise<number> {
+  const device = await queryDevice(imei);
+  if (!device || device.imei1 !== imei) return 461;
+
   const expiration = dayjs().add(2, "year").unix();
   let data = await sendCommand("/api/partner/lock/v1/imei/input", {
     imeiInfo: JSON.stringify([{ imei, expiration }]),
@@ -47,15 +76,10 @@ async function uploadDevice(imei: string): Promise<number> {
 }
 
 async function getDevice(imei: string): Promise<MDMDevice | undefined> {
-  const data = await sendCommand("/api/partner/model/v1/get", {
-    imei,
-    apiKey: API_KEY,
-  });
-  logger.log(`🚀 ~ ${imei} ~ getDevice ~ data:`, data);
-  if (data.message.toLowerCase() !== "success") return;
-  const device = data.data;
-  const status = await getDeviceStatus(imei);
+  const device = await queryDevice(imei);
+  if (!device || device.imei1 !== imei) return;
 
+  const status = await getDeviceStatus(imei);
   return {
     id: 0,
     deviceStatus: status,

@@ -64,7 +64,20 @@ async function sendCommand(url, body) {
     const data = await response.json();
     return data;
 }
+async function queryDevice(imei) {
+    const data = await sendCommand("/api/partner/model/v1/get", {
+        imei,
+        apiKey: API_KEY,
+    });
+    logger_1.logger.log(`🚀 ~ ${imei} ~ queryDevice ~ data:`, data);
+    if (data.message.toLowerCase() !== "success")
+        return;
+    return data.data;
+}
 async function uploadDevice(imei) {
+    const device = await queryDevice(imei);
+    if (!device || device.imei1 !== imei)
+        return 461;
     const expiration = (0, dayjs_1.default)().add(2, "year").unix();
     let data = await sendCommand("/api/partner/lock/v1/imei/input", {
         imeiInfo: JSON.stringify([{ imei, expiration }]),
@@ -80,14 +93,9 @@ async function uploadDevice(imei) {
     return data.code;
 }
 async function getDevice(imei) {
-    const data = await sendCommand("/api/partner/model/v1/get", {
-        imei,
-        apiKey: API_KEY,
-    });
-    logger_1.logger.log(`🚀 ~ ${imei} ~ getDevice ~ data:`, data);
-    if (data.message.toLowerCase() !== "success")
+    const device = await queryDevice(imei);
+    if (!device || device.imei1 !== imei)
         return;
-    const device = data.data;
     const status = await getDeviceStatus(imei);
     return {
         id: 0,
