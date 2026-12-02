@@ -38,10 +38,7 @@ export class AppleSeekDreamMDM implements IMDM {
     this.query = query;
   }
 
-  async sendCommand(
-    url: string,
-    body?: Record<string, unknown>
-  ): Promise<any> {
+  async sendCommand(url: string, body?: Record<string, unknown>): Promise<any> {
     if (!this.token) throw new Error("token_not_found");
 
     const response = await fetch(`${MDM_URL}${url}`, {
@@ -90,7 +87,12 @@ export class AppleSeekDreamMDM implements IMDM {
   }
 
   getHashedPassword() {
-    const hash = crypto.createHash("md5").update(MDM_PASSWORD).digest("hex");
+    if (!this.query.password) throw new Error("password_required");
+
+    const hash = crypto
+      .createHash("md5")
+      .update(this.query.password)
+      .digest("hex");
     return crypto.createHash("md5").update(hash.slice(7, -7)).digest("hex");
   }
 
@@ -324,7 +326,7 @@ export class AppleSeekDreamMDM implements IMDM {
     const params = new URLSearchParams({
       current: "1",
       pageSize: "1",
-      mch_name: MDM_USERNAME,
+      mch_name: this.query.username || "",
     });
     const {
       data: { list },

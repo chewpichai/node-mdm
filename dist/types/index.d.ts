@@ -66,6 +66,8 @@ export type MDMQuery = {
     imei?: string;
     subBrand?: (typeof OEM_BRANDS)[number];
     productCode?: string;
+    username?: string;
+    password?: string;
 };
 export type Wallpaper = {
     id: number;

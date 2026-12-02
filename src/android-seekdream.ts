@@ -6,11 +6,7 @@ import { logger } from "./lib/logger";
 import { DeviceStatus, Wallpaper } from "./types";
 
 const MDM_URL = process.env.MDM_SEEKDREAM_URL;
-const MDM_USERNAME = process.env.MDM_SEEKDREAM_USERNAME;
-const MDM_PASSWORD = process.env.MDM_SEEKDREAM_PASSWORD;
 const MDM_API_KEY = process.env.MDM_SEEKDREAM_API_KEY;
-const MDM_ROLE = process.env.MDM_SEEKDREAM_ROLE;
-const MDM_MERCHANT_ID = process.env.MDM_SEEKDREAM_MERCHANT_ID;
 
 export class AndroidSeekDreamMDM implements IMDM {
   tokenKey: string;
@@ -29,10 +25,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     this.query = query;
   }
 
-  async sendCommand(
-    url: string,
-    body?: Record<string, unknown>
-  ): Promise<any> {
+  async sendCommand(url: string, body?: Record<string, unknown>): Promise<any> {
     if (!this.token) throw new Error("token_not_found");
 
     const response = await fetch(`${MDM_URL}${url}`, {
@@ -87,6 +80,8 @@ export class AndroidSeekDreamMDM implements IMDM {
   async init() {
     if (this.token) return;
 
+    if (!this.query.password) throw new Error("password_required");
+
     const cache = getCache();
     this.token = cache.get(this.tokenKey);
 
@@ -94,7 +89,7 @@ export class AndroidSeekDreamMDM implements IMDM {
       try {
         const hash = crypto
           .createHash("md5")
-          .update(MDM_PASSWORD)
+          .update(this.query.password)
           .digest("hex");
         const response = await fetch(`${MDM_URL}/user/login`, {
           method: "POST",
@@ -103,8 +98,8 @@ export class AndroidSeekDreamMDM implements IMDM {
             "X-API-Key": MDM_API_KEY,
           },
           body: JSON.stringify({
-            role: MDM_ROLE,
-            username: MDM_USERNAME,
+            role: "mch",
+            username: this.query.username,
             password: crypto
               .createHash("md5")
               .update(hash.slice(7, -7))
@@ -191,7 +186,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     try {
       const data = await this.sendCommand("/google/lock", {
         serial: this.query.serialNumber,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
         phone: phoneNumber,
         content,
       });
@@ -213,7 +208,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     try {
       const data = await this.sendCommand("/google/unlock", {
         serial: this.query.serialNumber,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return [data.code === 200, undefined];
     } catch (error) {
@@ -225,11 +220,13 @@ export class AndroidSeekDreamMDM implements IMDM {
   }
 
   async getLocations() {
+    if (!this.query.merchantId) throw new Error("merchant_id_required");
+
     const params = new URLSearchParams();
     params.append("serial", this.query.serialNumber);
     params.append("current", "1");
     params.append("pageSize", "20");
-    params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
+    params.append("merchant_id", this.query.merchantId);
 
     const { data } = await this.sendCommand(`/google/getLocations?${params}`);
     return data.list.map(
@@ -249,7 +246,7 @@ export class AndroidSeekDreamMDM implements IMDM {
       await this.sendCommand("/google/disown", {
         serial: this.query.serialNumber,
         secondPassword: password,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return true;
     } catch (error) {
@@ -267,7 +264,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     try {
       await this.sendCommand("/google/clearPassword", {
         serial: this.query.serialNumber,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return true;
     } catch (error) {
@@ -294,11 +291,13 @@ export class AndroidSeekDreamMDM implements IMDM {
     if (this.query.brand !== "android-seekdream")
       throw new Error("invalid_brand");
 
+    if (!this.query.merchantId) throw new Error("merchant_id_required");
+
     try {
       const params = new URLSearchParams();
       params.append("current", "1");
       params.append("pageSize", "8");
-      params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
+      params.append("merchant_id", this.query.merchantId);
 
       const { data } = await this.sendCommand(`/user/wallpaper?${params}`);
       return data.list.map(
@@ -325,7 +324,7 @@ export class AndroidSeekDreamMDM implements IMDM {
         wp_type: "3",
         wp_id: wallpaperId,
         allowed: changeable ? "1" : "0",
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return true;
     } catch (error) {
@@ -347,7 +346,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     try {
       await this.sendCommand("/google/reboot", {
         serial: this.query.serialNumber,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return true;
     } catch (error) {
@@ -365,7 +364,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     try {
       await this.sendCommand("/google/playSound", {
         serial: this.query.serialNumber,
-        merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+        merchant_id: this.query.merchantId,
       });
       return true;
     } catch (error) {

@@ -70,7 +70,12 @@ class AppleSeekDreamMDM {
         return responseBody;
     }
     getHashedPassword() {
-        const hash = crypto_1.default.createHash("md5").update(MDM_PASSWORD).digest("hex");
+        if (!this.query.password)
+            throw new Error("password_required");
+        const hash = crypto_1.default
+            .createHash("md5")
+            .update(this.query.password)
+            .digest("hex");
         return crypto_1.default.createHash("md5").update(hash.slice(7, -7)).digest("hex");
     }
     async init() {
@@ -246,7 +251,7 @@ class AppleSeekDreamMDM {
         const params = new URLSearchParams({
             current: "1",
             pageSize: "1",
-            mch_name: MDM_USERNAME,
+            mch_name: this.query.username || "",
         });
         const { data: { list }, } = await this.sendCommand(`/user/merchant?${params.toString()}`);
         return { credit: Number(list[0].merchant_balance) };

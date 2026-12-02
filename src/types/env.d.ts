@@ -13,12 +13,8 @@ declare global {
       MDM_ANDROID_URL: string;
       MDM_ANDROID_USERNAME: string;
       MDM_ANDROID_PASSWORD: string;
-      MDM_SEEKDREAM_USERNAME: string;
       MDM_SEEKDREAM_URL: string;
-      MDM_SEEKDREAM_PASSWORD: string;
       MDM_SEEKDREAM_API_KEY: string;
-      MDM_SEEKDREAM_ROLE: "agent" | "mch" | "staff";
-      MDM_SEEKDREAM_MERCHANT_ID: string;
       REALME_CARRIER_CODE: string;
       REALME_TOKEN: string;
       INFINIX_API_KEY: string;

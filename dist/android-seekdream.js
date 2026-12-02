@@ -10,11 +10,7 @@ const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const types_1 = require("./types");
 const MDM_URL = process.env.MDM_SEEKDREAM_URL;
-const MDM_USERNAME = process.env.MDM_SEEKDREAM_USERNAME;
-const MDM_PASSWORD = process.env.MDM_SEEKDREAM_PASSWORD;
 const MDM_API_KEY = process.env.MDM_SEEKDREAM_API_KEY;
-const MDM_ROLE = process.env.MDM_SEEKDREAM_ROLE;
-const MDM_MERCHANT_ID = process.env.MDM_SEEKDREAM_MERCHANT_ID;
 class AndroidSeekDreamMDM {
     static async getInstance(query) {
         const instance = new AndroidSeekDreamMDM(query);
@@ -72,13 +68,15 @@ class AndroidSeekDreamMDM {
     async init() {
         if (this.token)
             return;
+        if (!this.query.password)
+            throw new Error("password_required");
         const cache = (0, cache_1.getCache)();
         this.token = cache.get(this.tokenKey);
         if (!this.token) {
             try {
                 const hash = crypto_1.default
                     .createHash("md5")
-                    .update(MDM_PASSWORD)
+                    .update(this.query.password)
                     .digest("hex");
                 const response = await fetch(`${MDM_URL}/user/login`, {
                     method: "POST",
@@ -87,8 +85,8 @@ class AndroidSeekDreamMDM {
                         "X-API-Key": MDM_API_KEY,
                     },
                     body: JSON.stringify({
-                        role: MDM_ROLE,
-                        username: MDM_USERNAME,
+                        role: "mch",
+                        username: this.query.username,
                         password: crypto_1.default
                             .createHash("md5")
                             .update(hash.slice(7, -7))
@@ -159,7 +157,7 @@ class AndroidSeekDreamMDM {
         try {
             const data = await this.sendCommand("/google/lock", {
                 serial: this.query.serialNumber,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
                 phone: phoneNumber,
                 content,
             });
@@ -176,7 +174,7 @@ class AndroidSeekDreamMDM {
         try {
             const data = await this.sendCommand("/google/unlock", {
                 serial: this.query.serialNumber,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return [data.code === 200, undefined];
         }
@@ -186,11 +184,13 @@ class AndroidSeekDreamMDM {
         }
     }
     async getLocations() {
+        if (!this.query.merchantId)
+            throw new Error("merchant_id_required");
         const params = new URLSearchParams();
         params.append("serial", this.query.serialNumber);
         params.append("current", "1");
         params.append("pageSize", "20");
-        params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
+        params.append("merchant_id", this.query.merchantId);
         const { data } = await this.sendCommand(`/google/getLocations?${params}`);
         return data.list.map(({ location: { lat, lng }, }) => ({ lat, lng }));
     }
@@ -201,7 +201,7 @@ class AndroidSeekDreamMDM {
             await this.sendCommand("/google/disown", {
                 serial: this.query.serialNumber,
                 secondPassword: password,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return true;
         }
@@ -216,7 +216,7 @@ class AndroidSeekDreamMDM {
         try {
             await this.sendCommand("/google/clearPassword", {
                 serial: this.query.serialNumber,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return true;
         }
@@ -237,11 +237,13 @@ class AndroidSeekDreamMDM {
     async getWallpapers() {
         if (this.query.brand !== "android-seekdream")
             throw new Error("invalid_brand");
+        if (!this.query.merchantId)
+            throw new Error("merchant_id_required");
         try {
             const params = new URLSearchParams();
             params.append("current", "1");
             params.append("pageSize", "8");
-            params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
+            params.append("merchant_id", this.query.merchantId);
             const { data } = await this.sendCommand(`/user/wallpaper?${params}`);
             return data.list.map(({ wp_id, wp_url }) => ({
                 id: wp_id,
@@ -262,7 +264,7 @@ class AndroidSeekDreamMDM {
                 wp_type: "3",
                 wp_id: wallpaperId,
                 allowed: changeable ? "1" : "0",
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return true;
         }
@@ -280,7 +282,7 @@ class AndroidSeekDreamMDM {
         try {
             await this.sendCommand("/google/reboot", {
                 serial: this.query.serialNumber,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return true;
         }
@@ -295,7 +297,7 @@ class AndroidSeekDreamMDM {
         try {
             await this.sendCommand("/google/playSound", {
                 serial: this.query.serialNumber,
-                merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
+                merchant_id: this.query.merchantId,
             });
             return true;
         }
