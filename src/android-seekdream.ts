@@ -29,18 +29,59 @@ export class AndroidSeekDreamMDM implements IMDM {
     this.query = query;
   }
 
-  async sendCommand(url: string, data?: Record<string, unknown>) {
+  async sendCommand(
+    url: string,
+    body?: Record<string, unknown>
+  ): Promise<any> {
     if (!this.token) throw new Error("token_not_found");
 
-    return await fetch(`${MDM_URL}${url}`, {
-      method: data ? "POST" : "GET",
+    const response = await fetch(`${MDM_URL}${url}`, {
+      method: body ? "POST" : "GET",
       headers: {
         "Content-Type": "application/json",
         "X-API-Key": MDM_API_KEY,
         token: this.token,
       },
-      body: data ? JSON.stringify(data) : undefined,
+      body: body ? JSON.stringify(body) : undefined,
     });
+
+    const text = await response.text();
+
+    let responseBody: unknown = text;
+    let parseError: unknown;
+    try {
+      responseBody = JSON.parse(text);
+    } catch (error) {
+      parseError = error;
+    }
+
+    const loggedUrl = url.replace(/([?&]secondPassword=)[^&]*/i, "$1***");
+    const loggedRequestBody =
+      body && "secondPassword" in body
+        ? { ...body, secondPassword: "***" }
+        : body;
+    const identifier = this.query.serialNumber || this.query.applicationId;
+    const prefix = identifier
+      ? `🚀 ~ AndroidSeekDreamMDM ~ sendCommand ~ ${identifier} ~ ${loggedUrl}:`
+      : `🚀 ~ AndroidSeekDreamMDM ~ sendCommand ~ ${loggedUrl}:`;
+    const logFn =
+      !response.ok || parseError !== undefined ? logger.warn : logger.log;
+
+    logFn(prefix, {
+      ...(response.ok ? {} : { status: response.status }),
+      requestBody: loggedRequestBody,
+      responseBody,
+    });
+
+    if (!response.ok) {
+      throw new Error(`network_error_${response.status}`);
+    }
+
+    if (parseError !== undefined) {
+      throw parseError;
+    }
+
+    return responseBody;
   }
 
   async init() {
@@ -89,14 +130,11 @@ export class AndroidSeekDreamMDM implements IMDM {
       params.append("current", "1");
       params.append("pageSize", "20");
 
-      const response = await this.sendCommand(
-        `/google/getDeviceList?${params}`
-      );
       const {
         data: {
           lists: [device],
         },
-      } = await response.json();
+      } = await this.sendCommand(`/google/getDeviceList?${params}`);
 
       if (!device) return undefined;
 
@@ -126,7 +164,10 @@ export class AndroidSeekDreamMDM implements IMDM {
         deviceCapacity: null,
         osVersion: null,
       };
-    } catch {
+    } catch (error) {
+      logger.warn(
+        `getDevice ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return;
     }
   }
@@ -148,17 +189,17 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/lock", {
+      const data = await this.sendCommand("/google/lock", {
         serial: this.query.serialNumber,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
         phone: phoneNumber,
         content,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ enableLostMode ~ data:", data);
       return [data.code === 200, undefined];
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `enableLostMode ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return [false, undefined];
     }
   }
@@ -170,15 +211,15 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/unlock", {
+      const data = await this.sendCommand("/google/unlock", {
         serial: this.query.serialNumber,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ disableLostMode ~ data:", data);
       return [data.code === 200, undefined];
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `disableLostMode ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return [false, undefined];
     }
   }
@@ -190,8 +231,7 @@ export class AndroidSeekDreamMDM implements IMDM {
     params.append("pageSize", "20");
     params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
 
-    const response = await this.sendCommand(`/google/getLocations?${params}`);
-    const { data } = await response.json();
+    const { data } = await this.sendCommand(`/google/getLocations?${params}`);
     return data.list.map(
       ({
         location: { lat, lng },
@@ -206,16 +246,16 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/disown", {
+      await this.sendCommand("/google/disown", {
         serial: this.query.serialNumber,
         secondPassword: password,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ removeMDM ~ data:", data);
-      return response.ok;
+      return true;
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `removeMDM ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return false;
     }
   }
@@ -225,15 +265,15 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/clearPassword", {
+      await this.sendCommand("/google/clearPassword", {
         serial: this.query.serialNumber,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ clearPassword ~ data:", data);
-      return response.ok;
+      return true;
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `removePassword ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return false;
     }
   }
@@ -260,8 +300,7 @@ export class AndroidSeekDreamMDM implements IMDM {
       params.append("pageSize", "8");
       params.append("merchant_id", this.query.merchantId ?? MDM_MERCHANT_ID);
 
-      const response = await this.sendCommand(`/user/wallpaper?${params}`);
-      const { data } = await response.json();
+      const { data } = await this.sendCommand(`/user/wallpaper?${params}`);
       return data.list.map(
         ({ wp_id, wp_url }: { wp_id: number; wp_url: string }) => ({
           id: wp_id,
@@ -269,7 +308,9 @@ export class AndroidSeekDreamMDM implements IMDM {
         })
       ) as Wallpaper[];
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `getWallpapers ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return [];
     }
   }
@@ -279,18 +320,18 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/pushWallpaper", {
+      await this.sendCommand("/google/pushWallpaper", {
         serial: this.query.serialNumber,
         wp_type: "3",
         wp_id: wallpaperId,
         allowed: changeable ? "1" : "0",
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ setWallpaper ~ data:", data);
-      return response.ok;
+      return true;
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `setWallpaper ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return false;
     }
   }
@@ -304,15 +345,15 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/reboot", {
+      await this.sendCommand("/google/reboot", {
         serial: this.query.serialNumber,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ reboot ~ data:", data);
-      return response.ok;
+      return true;
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `reboot ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return false;
     }
   }
@@ -322,15 +363,15 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
-      const response = await this.sendCommand("/google/playSound", {
+      await this.sendCommand("/google/playSound", {
         serial: this.query.serialNumber,
         merchant_id: this.query.merchantId ?? MDM_MERCHANT_ID,
       });
-      const data = await response.json();
-      logger.log("🚀 ~ AndroidSeekDreamMDM ~ playSound ~ data:", data);
-      return response.ok;
+      return true;
     } catch (error) {
-      logger.warn(error);
+      logger.warn(
+        `playSound ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
+      );
       return false;
     }
   }

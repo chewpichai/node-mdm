@@ -6,7 +6,7 @@ export declare class AndroidSeekDreamMDM implements IMDM {
     query: MDMQuery;
     static getInstance(query: MDMQuery): Promise<AndroidSeekDreamMDM>;
     constructor(query: MDMQuery);
-    sendCommand(url: string, data?: Record<string, unknown>): Promise<Response>;
+    sendCommand(url: string, body?: Record<string, unknown>): Promise<any>;
     init(): Promise<void>;
     getDevice(): Promise<MDMDevice | undefined>;
     getDeviceStatus(flag: number): DeviceStatus.active | DeviceStatus.locked | DeviceStatus.rent;
