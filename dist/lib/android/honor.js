@@ -160,7 +160,7 @@ async function sendMessage(imei, phone, message) {
     return data.message.toLowerCase() === "success";
 }
 async function completeDevice(imei) {
-    const data = await sendCommand("/unbind/deliver", {
+    const data = await sendCommand("/unbind/reserve", {
         registeredIds: [imei],
     });
     logger_1.logger.log(`🚀 ~ ${imei} ~ completeDevice ~ data:`, data);

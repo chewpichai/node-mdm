@@ -148,7 +148,7 @@ async function sendMessage(imei: string, phone: string, message: string) {
 }
 
 async function completeDevice(imei: string) {
-  const data = await sendCommand("/unbind/deliver", {
+  const data = await sendCommand("/unbind/reserve", {
     registeredIds: [imei],
   });
   logger.log(`🚀 ~ ${imei} ~ completeDevice ~ data:`, data);
