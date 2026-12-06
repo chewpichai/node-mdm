@@ -68,6 +68,7 @@ export type MDMQuery = {
     productCode?: string;
     username?: string;
     password?: string;
+    apiKey?: string;
 };
 export type Wallpaper = {
     id: number;

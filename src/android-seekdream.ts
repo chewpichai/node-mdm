@@ -6,7 +6,6 @@ import { logger } from "./lib/logger";
 import { DeviceStatus, Wallpaper } from "./types";
 
 const MDM_URL = process.env.MDM_SEEKDREAM_URL;
-const MDM_API_KEY = process.env.MDM_SEEKDREAM_API_KEY;
 
 export class AndroidSeekDreamMDM implements IMDM {
   tokenKey: string;
@@ -28,11 +27,13 @@ export class AndroidSeekDreamMDM implements IMDM {
   async sendCommand(url: string, body?: Record<string, unknown>): Promise<any> {
     if (!this.token) throw new Error("token_not_found");
 
+    if (!this.query.apiKey) throw new Error("api_key_required");
+
     const response = await fetch(`${MDM_URL}${url}`, {
       method: body ? "POST" : "GET",
       headers: {
         "Content-Type": "application/json",
-        "X-API-Key": MDM_API_KEY,
+        "X-API-Key": this.query.apiKey,
         token: this.token,
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -80,7 +81,9 @@ export class AndroidSeekDreamMDM implements IMDM {
   async init() {
     if (this.token) return;
 
+    if (!this.query.username) throw new Error("username_required");
     if (!this.query.password) throw new Error("password_required");
+    if (!this.query.apiKey) throw new Error("api_key_required");
 
     const cache = getCache();
     this.token = cache.get(this.tokenKey);
@@ -95,7 +98,7 @@ export class AndroidSeekDreamMDM implements IMDM {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-API-Key": MDM_API_KEY,
+            "X-API-Key": this.query.apiKey,
           },
           body: JSON.stringify({
             role: "mch",

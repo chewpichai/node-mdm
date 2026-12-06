@@ -11,10 +11,6 @@ const _1 = require(".");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const MDM_URL = process.env.MDM_SEEKDREAM_URL;
-const MDM_USERNAME = process.env.MDM_SEEKDREAM_USERNAME;
-const MDM_PASSWORD = process.env.MDM_SEEKDREAM_PASSWORD;
-const MDM_API_KEY = process.env.MDM_SEEKDREAM_API_KEY;
-const MDM_ROLE = process.env.MDM_SEEKDREAM_ROLE;
 async function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -32,11 +28,13 @@ class AppleSeekDreamMDM {
     async sendCommand(url, body) {
         if (!this.token)
             throw new Error("token_not_found");
+        if (!this.query.apiKey)
+            throw new Error("api_key_required");
         const response = await fetch(`${MDM_URL}${url}`, {
             method: body ? "POST" : "GET",
             headers: {
                 "Content-Type": "application/json",
-                "X-API-Key": MDM_API_KEY,
+                "X-API-Key": this.query.apiKey,
                 token: this.token,
             },
             body: body ? JSON.stringify(body) : undefined,
@@ -81,6 +79,12 @@ class AppleSeekDreamMDM {
     async init() {
         if (this.token)
             return;
+        if (!this.query.username)
+            throw new Error("username_required");
+        if (!this.query.password)
+            throw new Error("password_required");
+        if (!this.query.apiKey)
+            throw new Error("api_key_required");
         const cache = (0, cache_1.getCache)();
         this.token = cache.get(this.tokenKey);
         if (!this.token) {
@@ -89,11 +93,11 @@ class AppleSeekDreamMDM {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "X-API-Key": MDM_API_KEY,
+                        "X-API-Key": this.query.apiKey,
                     },
                     body: JSON.stringify({
-                        role: MDM_ROLE,
-                        username: MDM_USERNAME,
+                        role: "mch",
+                        username: this.query.username,
                         password: this.getHashedPassword(),
                     }),
                 });
