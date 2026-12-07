@@ -42,7 +42,7 @@ async function uploadDevice(imei: string): Promise<number> {
 }
 
 async function getDevice(imei: string): Promise<MDMDevice | undefined> {
-  const data = await sendCommand("/get-model", [{ imei }]);
+  const data = await sendCommand("/get-model", { imei });
   logger.log(`🚀 ~ ${imei} ~ getDevice ~ data:`, data);
   if (data.message.toLowerCase() !== "success" || data.data.length === 0)
     return;

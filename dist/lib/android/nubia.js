@@ -71,7 +71,7 @@ async function uploadDevice(imei) {
     return data.message.toLowerCase() === "success" ? 200 : data.code;
 }
 async function getDevice(imei) {
-    const data = await sendCommand("/get-model", [{ imei }]);
+    const data = await sendCommand("/get-model", { imei });
     logger_1.logger.log(`🚀 ~ ${imei} ~ getDevice ~ data:`, data);
     if (data.message.toLowerCase() !== "success" || data.data.length === 0)
         return;
