@@ -73,13 +73,14 @@ async function uploadDevice(imei) {
 async function getDevice(imei) {
     const data = await sendCommand("/get-model", { imei });
     logger_1.logger.log(`🚀 ~ ${imei} ~ getDevice ~ data:`, data);
-    if (data.message.toLowerCase() !== "success" || data.data.length === 0)
+    if (data.message.toLowerCase() !== "success" ||
+        !data.messageBody ||
+        Object.keys(data.messageBody).length === 0)
         return;
-    const device = data.data[0];
     return {
         id: 0,
-        deviceStatus: getDeviceStatus(device.status),
-        phoneModel: device.modelName,
+        deviceStatus: await getDeviceStatus(imei),
+        phoneModel: data.messageBody.model,
         description: "",
         serialNumber: imei,
         imei,
@@ -92,29 +93,26 @@ async function getDevice(imei) {
         usbItunesStatus: 0,
         deviceCapacity: "",
         osVersion: "",
-        createTime: (0, dayjs_1.default)(device.createTime).format("YYYYMMDDHHmmss"),
-        lastOnlineTime: (0, dayjs_1.default)(device.modifyTime).format("YYYYMMDDHHmmss"),
+        createTime: (0, dayjs_1.default)().format("YYYYMMDDHHmmss"),
     };
 }
-function getDeviceStatus(status) {
-    switch (status) {
-        case 0:
-            return types_1.DeviceStatus.activating;
-        case 1:
-            return types_1.DeviceStatus.active;
-        case 2:
-            return types_1.DeviceStatus.locked;
-        case 3:
-            return types_1.DeviceStatus.completed;
-        case 11:
-            return types_1.DeviceStatus.lock;
-        case 12:
-            return types_1.DeviceStatus.unlocking;
-        case 13:
-            return types_1.DeviceStatus.completed;
-        default:
-            return types_1.DeviceStatus.unknown;
-    }
+async function getDeviceStatus(imei) {
+    const data = await sendCommand("/get-status", { imei });
+    logger_1.logger.log(`🚀 ~ ${imei} ~ getDeviceStatus ~ data:`, data);
+    if (data.message.toLowerCase() !== "success" ||
+        !data.messageBody ||
+        Object.keys(data.messageBody).length === 0)
+        return types_1.DeviceStatus.unknown;
+    const { activeStatus, lockPhoneStatus } = data.messageBody;
+    if (activeStatus === "InControlling")
+        return types_1.DeviceStatus.activating;
+    if (activeStatus === "InControll" && lockPhoneStatus === "Unlocked")
+        return types_1.DeviceStatus.active;
+    if (activeStatus === "InControll" && lockPhoneStatus === "Locked")
+        return types_1.DeviceStatus.locked;
+    if (activeStatus === "DeControll")
+        return types_1.DeviceStatus.completed;
+    return types_1.DeviceStatus.unknown;
 }
 async function lockDevice(imei, phone, message) {
     const data = await sendCommand("/lock", {
