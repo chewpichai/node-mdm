@@ -39,6 +39,36 @@ async function sendCommand(
   return data;
 }
 
+function formatThaiPhoneToE164(phone: string): string {
+  const trimmed = phone.trim();
+  if (!trimmed) return "";
+
+  const hasPlus = trimmed.startsWith("+");
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return trimmed;
+
+  if (hasPlus) {
+    if (digits.startsWith("660")) {
+      return `+66${digits.slice(3)}`;
+    }
+    return `+${digits}`;
+  }
+
+  if (digits.startsWith("0066")) {
+    return `+66${digits.slice(4).replace(/^0/, "")}`;
+  }
+
+  if (digits.startsWith("66") && digits.length >= 10) {
+    return `+66${digits.slice(2).replace(/^0/, "")}`;
+  }
+
+  if (digits.startsWith("0")) {
+    return `+66${digits.slice(1)}`;
+  }
+
+  return `+66${digits}`;
+}
+
 async function uploadDevice(imei: string): Promise<number> {
   let data = await sendCommand("/devices/import", { deviceInfos: [[imei]] });
   logger.log(`🚀 ~ ${imei} ~ uploadDevice ~ data:`, data);
@@ -114,7 +144,7 @@ async function lockDevice(imei: string, phone: string, message: string) {
     registeredIds: [imei],
     lockPolicy: {
       content: message,
-      contactNumber: phone,
+      contactNumber: formatThaiPhoneToE164(phone),
       allowApp: false,
       supportUserRefresh: true,
       forbidIncomingCall: false,
@@ -139,7 +169,7 @@ async function sendMessage(imei: string, phone: string, message: string) {
     remindPolicy: {
       title: "Remind",
       content: message,
-      contactNumber: phone,
+      contactNumber: formatThaiPhoneToE164(phone),
       showType: 1,
     },
   });
