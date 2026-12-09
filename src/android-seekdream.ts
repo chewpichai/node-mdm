@@ -246,9 +246,10 @@ export class AndroidSeekDreamMDM implements IMDM {
       throw new Error("invalid_brand");
 
     try {
+      const hash = crypto.createHash("md5").update(password).digest("hex");
       await this.sendCommand("/google/disown", {
         serial: this.query.serialNumber,
-        secondPassword: password,
+        secondPassword: hash,
         merchant_id: this.query.merchantId,
       });
       return true;
