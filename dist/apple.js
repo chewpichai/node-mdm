@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppleMDM = void 0;
 exports.sleep = sleep;
 const _1 = require(".");
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const types_1 = require("./types");
@@ -93,7 +94,7 @@ class AppleMDM {
         if (this.query.brand !== "apple")
             throw new Error("invalid_brand");
         try {
-            const { data: { rows: [device], }, } = await this.sendCommand("/mdm/saas/device/queryPage", {
+            const { data: { rows: devices }, } = await this.sendCommand("/mdm/saas/device/queryPage", {
                 possessor: this.query.applicationId ?? "",
                 useStatusList: [],
                 assignStatusList: [],
@@ -105,18 +106,25 @@ class AppleMDM {
                 startDateValue: "",
                 endDateValue: "",
             });
+            if (devices.length > 1)
+                throw new errors_1.MultipleDevicesFoundError(devices.length, this.query);
+            const device = devices.at(0);
             if (!device ||
                 (this.query.serialNumber &&
                     this.query.serialNumber !== device?.serialNumber) ||
                 (this.query.applicationId &&
                     this.query.applicationId !== device.possessor)) {
-                throw new Error("device_not_found");
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             device.deviceStatus = this.getDeviceStatus(device.deviceStatus);
             return device;
         }
         catch (error) {
             logger_1.logger.warn(`serialNumber: ${this.query.serialNumber}, error: ${error}`);
+            if (error instanceof errors_1.DeviceNotFoundError ||
+                error instanceof errors_1.MultipleDevicesFoundError) {
+                throw error;
+            }
         }
     }
     getDeviceStatus(status) {
@@ -140,16 +148,16 @@ class AppleMDM {
             throw new Error("invalid_brand");
         try {
             const device = await this._getDevice();
-            this.query.mdmId = device?.id;
-            if (device?.deviceStatus === _1.DeviceStatus.activating) {
+            if (!device)
+                return undefined;
+            this.query.mdmId = device.id;
+            if (device.deviceStatus === _1.DeviceStatus.activating) {
                 await this.enableSupervision();
                 const _device = await this._getDevice();
                 if (!_device)
-                    throw new Error("device_not_found");
-                device.deviceStatus = _device?.deviceStatus;
+                    return undefined;
+                device.deviceStatus = _device.deviceStatus;
             }
-            if (!device)
-                throw new Error("device_not_found");
             if (device.httpProxyStatus === 1) {
                 await this.disableProxy();
                 device.httpProxyStatus = 0;

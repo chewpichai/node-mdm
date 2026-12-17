@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AndroidSeekDreamMDM = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const dayjs_1 = __importDefault(require("dayjs"));
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const types_1 = require("./types");
@@ -115,12 +116,14 @@ class AndroidSeekDreamMDM {
             params.append("serial", this.query.serialNumber);
             params.append("current", "1");
             params.append("pageSize", "20");
-            const { data: { lists: [device], }, } = await this.sendCommand(`/google/getDeviceList?${params}`);
-            if (!device)
-                return undefined;
-            if (this.query.serialNumber &&
-                device.dc_info.hardwareInfo.serialNumber !== this.query.serialNumber) {
-                throw new Error("device_not_found");
+            const { data: { lists: devices }, } = await this.sendCommand(`/google/getDeviceList?${params}`);
+            if (devices.length > 1)
+                throw new errors_1.MultipleDevicesFoundError(devices.length, this.query);
+            const device = devices[0];
+            if (!device ||
+                (this.query.serialNumber &&
+                    device.dc_info.hardwareInfo.serialNumber !== this.query.serialNumber)) {
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             return {
                 id: device.device_id,
@@ -144,7 +147,6 @@ class AndroidSeekDreamMDM {
         }
         catch (error) {
             logger_1.logger.warn(`getDevice ~ serialNumber: ${this.query.serialNumber}, error: ${error}`);
-            return;
         }
     }
     getDeviceStatus(flag) {

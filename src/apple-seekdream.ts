@@ -8,6 +8,7 @@ import {
   MDMDevice,
   MDMQuery,
 } from ".";
+import { DeviceNotFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 
@@ -139,10 +140,10 @@ export class AppleSeekDreamMDM implements IMDM {
       );
 
       if (
-        this.query.serialNumber &&
-        device?.serial !== this.query.serialNumber
+        !device ||
+        (this.query.serialNumber && device.serial !== this.query.serialNumber)
       ) {
-        throw new Error("device_not_found");
+        throw new DeviceNotFoundError(this.query);
       }
 
       const [imei] = device.IMEI.split(",");

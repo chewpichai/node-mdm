@@ -29,6 +29,7 @@ import { AppleChewLabxMDM } from "./apple-chewlabx";
 import { AppleMDMLockPhoneMDM } from "./apple-mdmlockphone";
 import { AppleSeekDreamMDM } from "./apple-seekdream";
 export declare function getMDM(query: MDMQuery): Promise<AndroidMDM | AndroidSeekDreamMDM | AppleMDM | AppleChewLabxMDM | AppleMDMLockPhoneMDM | AppleSeekDreamMDM | AndroidOEMMDM>;
+export { DeviceNotFoundError, MDMError, MultipleDevicesFoundError, } from "./errors";
 export { logger } from "./lib/logger";
 export { DeviceStatus, Wallpaper } from "./types";
 export { AndroidMDM, AndroidOEMMDM, AndroidSeekDreamMDM, AppleChewLabxMDM, AppleMDM, AppleMDMLockPhoneMDM, AppleSeekDreamMDM, DeviceLocation, DevicePermissions, MDMDevice, MDMDeviceDetail, MDMQuery, OEM_BRANDS, };

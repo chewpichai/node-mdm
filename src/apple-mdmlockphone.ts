@@ -7,6 +7,7 @@ import {
   MDMDevice,
   MDMQuery,
 } from ".";
+import { DeviceNotFoundError, MultipleDevicesFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 
@@ -209,18 +210,19 @@ export class AppleMDMLockPhoneMDM implements IMDM {
       });
 
       if (body.code !== 200) {
-        throw new Error(
-          `device_not_found_${this.query.serialNumber || this.query.applicationId}`
-        );
+        throw new DeviceNotFoundError(this.query);
       }
 
       const {
         data: { records },
       } = body;
-      const device = records
-        .filter((d: any) => d.isdelete === 0 && d.status === 1)
-        .at(0);
+      const devices: any[] = records.filter(
+        (d: any) => d.isdelete === 0 && d.status === 1
+      );
+      if (devices.length > 1)
+        throw new MultipleDevicesFoundError(devices.length, this.query);
 
+      const device = devices.at(0);
       if (
         !device ||
         (this.query.serialNumber &&
@@ -229,9 +231,7 @@ export class AppleMDMLockPhoneMDM implements IMDM {
           this.query.applicationId !== device.contractCode)
       ) {
         logger.log(`query: ${JSON.stringify(this.query)}`);
-        throw new Error(
-          `device_not_found_${this.query.serialNumber || this.query.applicationId}`
-        );
+        throw new DeviceNotFoundError(this.query);
       }
 
       this.query.serialNumber = device.sserialno;

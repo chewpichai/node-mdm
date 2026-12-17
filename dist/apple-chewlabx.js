@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppleChewLabxMDM = void 0;
 const dayjs_1 = __importDefault(require("dayjs"));
 const _1 = require(".");
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const MDM_URL = process.env.MDM_CHEWLABX_URL;
@@ -60,7 +61,9 @@ class AppleChewLabxMDM {
                     key,
                     typeof Blob !== "undefined" && value instanceof Blob
                         ? {
-                            ...("name" in value ? { name: value.name } : {}),
+                            ...("name" in value
+                                ? { name: value.name }
+                                : {}),
                             size: value.size,
                             type: value.type,
                         }
@@ -115,10 +118,10 @@ class AppleChewLabxMDM {
         try {
             const device = await this.sendCommand(`/devices/${this.query.serialNumber}`);
             if (!device?.serial_number)
-                throw new Error("device_not_found");
+                throw new errors_1.DeviceNotFoundError(this.query);
             if (this.query.serialNumber &&
                 device.serial_number !== this.query.serialNumber) {
-                throw new Error("device_not_found");
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             const functionRestrictData = JSON.stringify(Object.fromEntries(Object.entries(device.restrictions).map(([key, value]) => [
                 key,

@@ -8,6 +8,7 @@ exports.sleep = sleep;
 const crypto_1 = __importDefault(require("crypto"));
 const dayjs_1 = __importDefault(require("dayjs"));
 const _1 = require(".");
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const MDM_URL = process.env.MDM_SEEKDREAM_URL;
@@ -115,9 +116,9 @@ class AppleSeekDreamMDM {
             throw new Error("invalid_brand");
         try {
             const { data: { detail: device }, } = await this.sendCommand(`/device/info?serial=${this.query.serialNumber}`);
-            if (this.query.serialNumber &&
-                device?.serial !== this.query.serialNumber) {
-                throw new Error("device_not_found");
+            if (!device ||
+                (this.query.serialNumber && device.serial !== this.query.serialNumber)) {
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             const [imei] = device.IMEI.split(",");
             return {

@@ -7,6 +7,7 @@ import {
   MDMDevice,
   MDMQuery,
 } from ".";
+import { DeviceNotFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 
@@ -77,7 +78,9 @@ export class AppleChewLabxMDM implements IMDM {
                 key,
                 typeof Blob !== "undefined" && value instanceof Blob
                   ? {
-                      ...("name" in value ? { name: (value as File).name } : {}),
+                      ...("name" in value
+                        ? { name: (value as File).name }
+                        : {}),
                       size: value.size,
                       type: value.type,
                     }
@@ -143,13 +146,13 @@ export class AppleChewLabxMDM implements IMDM {
         `/devices/${this.query.serialNumber}`
       );
 
-      if (!device?.serial_number) throw new Error("device_not_found");
+      if (!device?.serial_number) throw new DeviceNotFoundError(this.query);
 
       if (
         this.query.serialNumber &&
         device.serial_number !== this.query.serialNumber
       ) {
-        throw new Error("device_not_found");
+        throw new DeviceNotFoundError(this.query);
       }
 
       const functionRestrictData = JSON.stringify(

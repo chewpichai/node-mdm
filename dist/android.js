@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AndroidMDM = void 0;
 const dayjs_1 = __importDefault(require("dayjs"));
 const _1 = require(".");
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const MDM_URL = process.env.MDM_ANDROID_URL;
@@ -69,12 +70,13 @@ class AndroidMDM {
                 value: this.query.applicationId,
             });
             const data = await response.json();
-            const device = data.data.devices.items[0];
-            if (!device)
-                return undefined;
-            if (this.query.serialNumber &&
-                device.serial !== this.query.serialNumber) {
-                throw new Error("device_not_found");
+            const devices = data.data.devices.items;
+            if (devices.length > 1)
+                throw new errors_1.MultipleDevicesFoundError(devices.length, this.query);
+            const device = devices[0];
+            if (!device ||
+                (this.query.serialNumber && device.serial !== this.query.serialNumber)) {
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             return {
                 id: device.id,
@@ -94,9 +96,7 @@ class AndroidMDM {
                 osVersion: null,
             };
         }
-        catch {
-            return undefined;
-        }
+        catch (error) { }
     }
     async enableLostMode(phoneNumber, content) {
         if (this.query.brand !== "android")

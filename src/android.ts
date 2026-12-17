@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { DeviceLocation, DeviceStatus, IMDM, MDMDevice, MDMQuery } from ".";
+import { DeviceNotFoundError, MultipleDevicesFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 
@@ -72,15 +73,18 @@ export class AndroidMDM implements IMDM {
         value: this.query.applicationId,
       });
       const data = await response.json();
-      const device = data.data.devices.items[0];
+      const devices = data.data.devices.items;
 
-      if (!device) return undefined;
+      if (devices.length > 1)
+        throw new MultipleDevicesFoundError(devices.length, this.query);
+
+      const device = devices[0];
 
       if (
-        this.query.serialNumber &&
-        device.serial !== this.query.serialNumber
+        !device ||
+        (this.query.serialNumber && device.serial !== this.query.serialNumber)
       ) {
-        throw new Error("device_not_found");
+        throw new DeviceNotFoundError(this.query);
       }
 
       return {
@@ -100,9 +104,7 @@ export class AndroidMDM implements IMDM {
         deviceCapacity: null,
         osVersion: null,
       };
-    } catch {
-      return undefined;
-    }
+    } catch (error) {}
   }
 
   async enableLostMode(

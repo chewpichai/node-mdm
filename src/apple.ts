@@ -6,6 +6,7 @@ import {
   MDMDevice,
   MDMQuery,
 } from ".";
+import { DeviceNotFoundError, MultipleDevicesFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 import { Command, DoIt, MDMDeviceDetail, OperationHistory } from "./types";
@@ -115,9 +116,7 @@ export class AppleMDM implements IMDM {
 
     try {
       const {
-        data: {
-          rows: [device],
-        },
+        data: { rows: devices },
       } = await this.sendCommand("/mdm/saas/device/queryPage", {
         possessor: this.query.applicationId ?? "",
         useStatusList: [],
@@ -130,7 +129,10 @@ export class AppleMDM implements IMDM {
         startDateValue: "",
         endDateValue: "",
       });
+      if (devices.length > 1)
+        throw new MultipleDevicesFoundError(devices.length, this.query);
 
+      const device = devices.at(0);
       if (
         !device ||
         (this.query.serialNumber &&
@@ -138,7 +140,7 @@ export class AppleMDM implements IMDM {
         (this.query.applicationId &&
           this.query.applicationId !== device.possessor)
       ) {
-        throw new Error("device_not_found");
+        throw new DeviceNotFoundError(this.query);
       }
 
       device.deviceStatus = this.getDeviceStatus(device.deviceStatus);
@@ -146,6 +148,12 @@ export class AppleMDM implements IMDM {
       return device;
     } catch (error) {
       logger.warn(`serialNumber: ${this.query.serialNumber}, error: ${error}`);
+      if (
+        error instanceof DeviceNotFoundError ||
+        error instanceof MultipleDevicesFoundError
+      ) {
+        throw error;
+      }
     }
   }
 
@@ -170,16 +178,15 @@ export class AppleMDM implements IMDM {
     if (this.query.brand !== "apple") throw new Error("invalid_brand");
     try {
       const device = await this._getDevice();
-      this.query.mdmId = device?.id;
+      if (!device) return undefined;
+      this.query.mdmId = device.id;
 
-      if (device?.deviceStatus === DeviceStatus.activating) {
+      if (device.deviceStatus === DeviceStatus.activating) {
         await this.enableSupervision();
         const _device = await this._getDevice();
-        if (!_device) throw new Error("device_not_found");
-        device.deviceStatus = _device?.deviceStatus;
+        if (!_device) return undefined;
+        device.deviceStatus = _device.deviceStatus;
       }
-
-      if (!device) throw new Error("device_not_found");
 
       if (device.httpProxyStatus === 1) {
         await this.disableProxy();

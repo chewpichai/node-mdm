@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import dayjs from "dayjs";
 import { DeviceLocation, IMDM, MDMDevice, MDMQuery } from ".";
+import { DeviceNotFoundError, MultipleDevicesFoundError } from "./errors";
 import { getCache } from "./lib/cache";
 import { logger } from "./lib/logger";
 import { DeviceStatus, Wallpaper } from "./types";
@@ -129,18 +130,20 @@ export class AndroidSeekDreamMDM implements IMDM {
       params.append("pageSize", "20");
 
       const {
-        data: {
-          lists: [device],
-        },
+        data: { lists: devices },
       } = await this.sendCommand(`/google/getDeviceList?${params}`);
 
-      if (!device) return undefined;
+      if (devices.length > 1)
+        throw new MultipleDevicesFoundError(devices.length, this.query);
+
+      const device = devices[0];
 
       if (
-        this.query.serialNumber &&
-        device.dc_info.hardwareInfo.serialNumber !== this.query.serialNumber
+        !device ||
+        (this.query.serialNumber &&
+          device.dc_info.hardwareInfo.serialNumber !== this.query.serialNumber)
       ) {
-        throw new Error("device_not_found");
+        throw new DeviceNotFoundError(this.query);
       }
 
       return {
@@ -166,7 +169,6 @@ export class AndroidSeekDreamMDM implements IMDM {
       logger.warn(
         `getDevice ~ serialNumber: ${this.query.serialNumber}, error: ${error}`
       );
-      return;
     }
   }
 

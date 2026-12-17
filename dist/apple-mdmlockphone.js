@@ -7,6 +7,7 @@ exports.AppleMDMLockPhoneMDM = void 0;
 exports.sleep = sleep;
 const dayjs_1 = __importDefault(require("dayjs"));
 const _1 = require(".");
+const errors_1 = require("./errors");
 const cache_1 = require("./lib/cache");
 const logger_1 = require("./lib/logger");
 const MDM_URL = process.env.MDM_MDMLOCKPHONE_URL;
@@ -177,19 +178,20 @@ class AppleMDMLockPhoneMDM {
                 size: 10,
             });
             if (body.code !== 200) {
-                throw new Error(`device_not_found_${this.query.serialNumber || this.query.applicationId}`);
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             const { data: { records }, } = body;
-            const device = records
-                .filter((d) => d.isdelete === 0 && d.status === 1)
-                .at(0);
+            const devices = records.filter((d) => d.isdelete === 0 && d.status === 1);
+            if (devices.length > 1)
+                throw new errors_1.MultipleDevicesFoundError(devices.length, this.query);
+            const device = devices.at(0);
             if (!device ||
                 (this.query.serialNumber &&
                     this.query.serialNumber !== device.sserialno) ||
                 (this.query.applicationId &&
                     this.query.applicationId !== device.contractCode)) {
                 logger_1.logger.log(`query: ${JSON.stringify(this.query)}`);
-                throw new Error(`device_not_found_${this.query.serialNumber || this.query.applicationId}`);
+                throw new errors_1.DeviceNotFoundError(this.query);
             }
             this.query.serialNumber = device.sserialno;
             this.query.mdmId = device.id;

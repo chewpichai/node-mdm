@@ -71,6 +71,11 @@ export async function getMDM(query: MDMQuery) {
   }
 }
 
+export {
+  DeviceNotFoundError,
+  MDMError,
+  MultipleDevicesFoundError,
+} from "./errors";
 export { logger } from "./lib/logger";
 export { DeviceStatus, Wallpaper } from "./types";
 export {

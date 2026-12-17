@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.OEM_BRANDS = exports.AppleSeekDreamMDM = exports.AppleMDMLockPhoneMDM = exports.AppleMDM = exports.AppleChewLabxMDM = exports.AndroidSeekDreamMDM = exports.AndroidOEMMDM = exports.AndroidMDM = exports.DeviceStatus = exports.logger = void 0;
+exports.OEM_BRANDS = exports.AppleSeekDreamMDM = exports.AppleMDMLockPhoneMDM = exports.AppleMDM = exports.AppleChewLabxMDM = exports.AndroidSeekDreamMDM = exports.AndroidOEMMDM = exports.AndroidMDM = exports.DeviceStatus = exports.logger = exports.MultipleDevicesFoundError = exports.MDMError = exports.DeviceNotFoundError = void 0;
 exports.getMDM = getMDM;
 const types_1 = require("./types");
 Object.defineProperty(exports, "OEM_BRANDS", { enumerable: true, get: function () { return types_1.OEM_BRANDS; } });
@@ -38,6 +38,10 @@ async function getMDM(query) {
             throw new Error("Invalid brand");
     }
 }
+var errors_1 = require("./errors");
+Object.defineProperty(exports, "DeviceNotFoundError", { enumerable: true, get: function () { return errors_1.DeviceNotFoundError; } });
+Object.defineProperty(exports, "MDMError", { enumerable: true, get: function () { return errors_1.MDMError; } });
+Object.defineProperty(exports, "MultipleDevicesFoundError", { enumerable: true, get: function () { return errors_1.MultipleDevicesFoundError; } });
 var logger_1 = require("./lib/logger");
 Object.defineProperty(exports, "logger", { enumerable: true, get: function () { return logger_1.logger; } });
 var types_2 = require("./types");

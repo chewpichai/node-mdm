@@ -16,8 +16,10 @@ A lightweight Node.js SDK for unified Apple, Android, and Android OEM Mobile Dev
   - `android` (Default Android MDM)
   - `android-seekdream` (SeekDream Android MDM)
 - **Android OEM Direct MDM (`android-oem`)**:
-  - Direct manufacturer cloud API integration for Infinix, iQOO, Oppo, Realme, Tecno, Vivo, and Xiaomi (Trustonic & MiGuard).
+  - Direct manufacturer cloud API integration for Honor (`honor`), Infinix (`infinix`), iQOO (`iqoo`), Nubia (`nubia`), Oppo (`oppo`), Realme (`realme`), Tecno (`tecno`), Vivo (`vivo`), Xiaomi Trustonic (`xiaomi`), and Xiaomi MiGuard (`xiaomii`).
 - **Standardized Device Models**: Consistent `MDMDevice` structure and `DeviceStatus` enum across all providers.
+- **Typed Error Classes**: Structured `MDMError`, `DeviceNotFoundError`, and `MultipleDevicesFoundError` error types with stable error codes.
+- **Structured Logging**: Timestamped single-line `logger` utility (`log`, `warn`, `error`, `formatLine`) for consistent observability.
 - **In-Memory Caching**: Automated session and token caching using `node-cache` to reduce latency and redundant authentication calls.
 - **Fully Typed**: Written in TypeScript with type definitions bundled.
 
@@ -62,10 +64,8 @@ Configure the relevant environment variables according to the providers you inte
 | `MDM_MDMLOCKPHONE_APPID` | Client App ID | Apple (MDMLockPhone) |
 | `MDM_MDMLOCKPHONE_APPSECRET` | Client App Secret | Apple (MDMLockPhone) |
 | `MDM_SEEKDREAM_URL` | Base API URL | Apple (SeekDream) |
-| `MDM_SEEKDREAM_USERNAME` | Username / Account | Apple (SeekDream) |
-| `MDM_SEEKDREAM_PASSWORD` | Account Password | Apple (SeekDream) |
-| `MDM_SEEKDREAM_API_KEY` | API Key | Apple (SeekDream) |
-| `MDM_SEEKDREAM_ROLE` | Account Role (e.g. `agent`) | Apple (SeekDream) |
+
+> **Note:** SeekDream providers (`apple-seekdream` and `android-seekdream`) only read `MDM_SEEKDREAM_URL` from environment variables; `username`, `password`, and `apiKey` are passed per call via `MDMQuery`.
 
 ### Android MDM
 
@@ -75,40 +75,42 @@ Configure the relevant environment variables according to the providers you inte
 | `MDM_ANDROID_USERNAME` | Username | Android (Standard) |
 | `MDM_ANDROID_PASSWORD` | Password | Android (Standard) |
 | `MDM_SEEKDREAM_URL` | Base API URL | Android (SeekDream) |
-| `MDM_SEEKDREAM_USERNAME` | Username | Android (SeekDream) |
-| `MDM_SEEKDREAM_PASSWORD` | Password | Android (SeekDream) |
-| `MDM_SEEKDREAM_API_KEY` | API Key | Android (SeekDream) |
-| `MDM_SEEKDREAM_ROLE` | Account Role (e.g. `agent`) | Android (SeekDream) |
 
 ### Android OEM Providers
 
 | Variable | Description | OEM Brand |
 | :--- | :--- | :--- |
-| `INFINIX_API_KEY` | API authorization key | Infinix / Tecno |
-| `OPPO_CARRIER_CODE` | Carrier code identifier | Oppo |
-| `OPPO_CLIENT_SECRET` | Client secret for signature generation | Oppo |
-| `OPPO_TOKEN` | Access token | Oppo |
-| `REALME_CARRIER_CODE` | Carrier code identifier | Realme |
-| `REALME_TOKEN` | Access token | Realme |
-| `VIVO_CLIENT_ID` | VTrust Client ID | Vivo / iQOO |
-| `VIVO_CLIENT_SECRET` | VTrust Client Secret | Vivo / iQOO |
-| `VIVO_MANUFACTURER` | Manufacturer code | Vivo / iQOO |
-| `VIVO_AES_KEY` | AES encryption key | Vivo / iQOO |
-| `VIVO_AES_IV` | AES encryption IV | Vivo / iQOO |
-| `XIAOMI_API_KEY` | Trustonic Cloud API key | Xiaomi (Trustonic) |
-| `XIAOMI_TENANT_ID` | Trustonic Tenant ID | Xiaomi (Trustonic) |
-| `MI_GUARD_APP_ID` | MiGuard App ID | Xiaomi (MiGuard) |
-| `MI_GUARD_ORG_NO` | MiGuard Organization Number | Xiaomi (MiGuard) |
-| `MI_GUARD_PUBLIC_KEY` | MiGuard Public Key | Xiaomi (MiGuard) |
-| `MI_GUARD_PRIVATE_KEY` | MiGuard Private Key (RSA) | Xiaomi (MiGuard) |
-| `MI_GUARD_MI_PUBLIC_KEY` | MiGuard Partner Public Key | Xiaomi (MiGuard) |
+| `HONOR_APP_ID` | Honor Device Lock App ID | Honor (`honor`) |
+| `HONOR_APP_KEY` | Honor Device Lock App Key | Honor (`honor`) |
+| `INFINIX_API_KEY` | API authorization key | Infinix / Tecno (`infinix`, `tecno`) |
+| `NUBIA_KEY_ID` | Nubia / ZTE VDMS Access Key ID | Nubia (`nubia`) |
+| `NUBIA_KEY_SECRET` | Nubia / ZTE VDMS Key Secret | Nubia (`nubia`) |
+| `OPPO_CARRIER_CODE` | Carrier code identifier | Oppo (`oppo`) |
+| `OPPO_CLIENT_SECRET` | Client secret for signature generation | Oppo (`oppo`) |
+| `OPPO_TOKEN` | Access token | Oppo (`oppo`) |
+| `REALME_CARRIER_CODE` | Carrier code identifier | Realme (`realme`) |
+| `REALME_TOKEN` | Access token | Realme (`realme`) |
+| `VIVO_CLIENT_ID` | VTrust Client ID | Vivo / iQOO (`vivo`, `iqoo`) |
+| `VIVO_CLIENT_SECRET` | VTrust Client Secret | Vivo / iQOO (`vivo`, `iqoo`) |
+| `VIVO_MANUFACTURER` | Manufacturer code | Vivo / iQOO (`vivo`, `iqoo`) |
+| `VIVO_AES_KEY` | AES encryption key | Vivo / iQOO (`vivo`, `iqoo`) |
+| `VIVO_AES_IV` | AES encryption IV | Vivo / iQOO (`vivo`, `iqoo`) |
+| `XIAOMI_API_KEY` | Trustonic Cloud API key | Xiaomi Trustonic (`xiaomi`) |
+| `XIAOMI_TENANT_ID` | Trustonic Tenant ID | Xiaomi Trustonic (`xiaomi`) |
+| `MI_APP_ID` | Xiaomi IMEI validation App ID | Xiaomi (`xiaomi`, `xiaomii`) |
+| `MI_APP_KEY` | Xiaomi IMEI validation App Key | Xiaomi (`xiaomi`, `xiaomii`) |
+| `MI_GUARD_APP_ID` | MiGuard App ID | Xiaomi MiGuard (`xiaomii`) |
+| `MI_GUARD_ORG_NO` | MiGuard Organization Number | Xiaomi MiGuard (`xiaomii`) |
+| `MI_GUARD_PUBLIC_KEY` | MiGuard Public Key | Xiaomi MiGuard (`xiaomii`) |
+| `MI_GUARD_PRIVATE_KEY` | MiGuard Private Key (RSA) | Xiaomi MiGuard (`xiaomii`) |
+| `MI_GUARD_MI_PUBLIC_KEY` | MiGuard Partner Public Key | Xiaomi MiGuard (`xiaomii`) |
 
 ### Example `.env`
 
 ```env
 # Apple (Ishalou)
 MDM_ISHALOU_URL=https://mrsh.ishalou.com/api
-MDM_ISHALOU_USERNAME=0818787004
+MDM_ISHALOU_USERNAME=your_ishalou_username
 MDM_ISHALOU_PASSWORD=secret
 
 # Apple (ChewLabX)
@@ -123,18 +125,20 @@ MDM_MDMLOCKPHONE_APPSECRET=app_secret
 
 # SeekDream (Apple & Android)
 MDM_SEEKDREAM_URL=https://openapi.mdm.plus
-MDM_SEEKDREAM_USERNAME=0660614826514
-MDM_SEEKDREAM_PASSWORD=secret
-MDM_SEEKDREAM_API_KEY=api_key
-MDM_SEEKDREAM_ROLE=agent
 
 # Android (Standard)
-MDM_ANDROID_URL=http://159.65.136.63:8080
+MDM_ANDROID_URL=https://your-android-mdm.example.com
 MDM_ANDROID_USERNAME=admin
 MDM_ANDROID_PASSWORD=secret
 
 # Android OEM
+HONOR_APP_ID=your_honor_app_id
+HONOR_APP_KEY=your_honor_app_key
+
 INFINIX_API_KEY=your_infinix_api_key
+
+NUBIA_KEY_ID=your_nubia_key_id
+NUBIA_KEY_SECRET=your_nubia_key_secret
 
 OPPO_CARRIER_CODE=your_oppo_carrier_code
 OPPO_CLIENT_SECRET=your_oppo_client_secret
@@ -151,6 +155,9 @@ VIVO_AES_IV=your_vivo_aes_iv
 
 XIAOMI_API_KEY=your_xiaomi_api_key
 XIAOMI_TENANT_ID=your_xiaomi_tenant_id
+
+MI_APP_ID=your_mi_app_id
+MI_APP_KEY=your_mi_app_key
 
 MI_GUARD_APP_ID=your_miguard_app_id
 MI_GUARD_ORG_NO=your_miguard_org_no
@@ -173,6 +180,7 @@ async function main() {
     brand: "apple", // "apple" | "apple-chewlabx" | "apple-mdmlockphone" | "apple-seekdream"
     applicationId: "APP_12345",
     serialNumber: "DMPTD15QGXQ7",
+    // For "apple-seekdream", also pass: username, password, apiKey
   });
 
   // Fetch device details
@@ -201,7 +209,7 @@ import { getMDM } from "node-mdm";
 async function main() {
   const mdm = await getMDM({
     brand: "android-oem",
-    subBrand: "vivo", // "infinix" | "iqoo" | "oppo" | "realme" | "tecno" | "vivo" | "xiaomi"
+    subBrand: "vivo", // "honor" | "infinix" | "iqoo" | "nubia" | "oppo" | "realme" | "tecno" | "vivo" | "xiaomi" | "xiaomii"
     imei: "868831089938715",
     serialNumber: "",
     applicationId: "",
@@ -232,6 +240,9 @@ async function main() {
     serialNumber: "RFGL1139R4Y",
     applicationId: "",
     merchantId: "merchant_01",
+    username: "your_seekdream_username",
+    password: "your_seekdream_password",
+    apiKey: "your_seekdream_api_key",
   });
 
   const device = await mdm.getDevice();
@@ -265,13 +276,16 @@ type MDMQuery = {
     | "apple-chewlabx"
     | "apple-mdmlockphone"
     | "apple-seekdream";
+  mdmId?: number;
   serialNumber: string;
   applicationId: string;
-  mdmId?: number;
   merchantId?: string;       // Used by SeekDream
   imei?: string;             // Required for android-oem
-  subBrand?: (typeof OEM_BRANDS)[number]; // "infinix" | "iqoo" | "oppo" | "realme" | "tecno" | "vivo" | "xiaomi"
-  productCode?: string;      // Optional for device enrollment
+  subBrand?: (typeof OEM_BRANDS)[number]; // "honor" | "infinix" | "iqoo" | "nubia" | "oppo" | "realme" | "tecno" | "vivo" | "xiaomi" | "xiaomii"
+  productCode?: string;      // Optional for OEM device enrollment (e.g. Realme)
+  username?: string;         // Required for apple-seekdream and android-seekdream
+  password?: string;         // Required for apple-seekdream and android-seekdream
+  apiKey?: string;           // Required for apple-seekdream and android-seekdream
 };
 ```
 
@@ -301,45 +315,46 @@ All MDM client classes implement the common `IMDM` interface:
 ### Provider-Specific Methods
 
 #### `AppleMDM` (Ishalou)
-- `getDeviceDetail(deviceId?: number): Promise<MDMDeviceDetail>`
+- `getDeviceDetail(deviceId?: number): Promise<MDMDeviceDetail | undefined>`
 - `getEscrowKey(): Promise<string | undefined>`
+- `refreshLocation(): Promise<boolean>`
 - `enableSupervision(): Promise<void>`
-- `setPermissions(permissions: DevicePermissions): Promise<void>`
-- `enableProxy(): Promise<void>` / `disableProxy(): Promise<void>`
-- `enableUSB(): Promise<void>` / `disableUSB(): Promise<void>`
-- `updateOS(): Promise<void>`
+- `setPermissions(permissions: DevicePermissions): Promise<boolean>`
+- `enableProxy(): Promise<boolean>` / `disableProxy(): Promise<boolean>`
+- `enableUSB(): Promise<boolean>` / `disableUSB(): Promise<boolean>`
+- `updateOS(): Promise<boolean>`
 - `getOperationHistory(): Promise<OperationHistory[]>`
 - `getCommand(commandId: number): Promise<Command>`
-- `clearCommand(): Promise<void>`
+- `clearCommand(): Promise<boolean>`
 
 #### `AppleChewLabxMDM`
 - `getEscrowKey(): Promise<string | undefined>`
-- `refreshLocation(): Promise<void>`
-- `setPermissions(permissions: DevicePermissions): Promise<void>`
-- `enableUSB(): Promise<void>` / `disableUSB(): Promise<void>`
-- `updateOS(): Promise<void>`
+- `refreshLocation(): Promise<boolean>`
+- `setPermissions(permissions: DevicePermissions): Promise<boolean>`
+- `setWallpaper(changeable: boolean, wallpaper?: number | File): Promise<boolean>`
+- `enableUSB(): Promise<boolean>` / `disableUSB(): Promise<boolean>`
+- `updateOS(): Promise<boolean>`
 
 #### `AppleMDMLockPhoneMDM`
 - `getDeviceStatus(): Promise<DeviceStatus>`
 - `getEscrowKey(): Promise<string | undefined>`
-- `getUSBItunesStatus(): Promise<0 | 1>`
-- `getHttpProxyStatus(): Promise<0 | 1>`
-- `getFunctionRestrictions(deviceId: number): Promise<string>`
-- `refreshLocation(): Promise<void>`
-- `setPermissions(permissions: DevicePermissions): Promise<void>`
-- `enableProxy(): Promise<void>` / `disableProxy(): Promise<void>`
-- `enableUSB(): Promise<void>` / `disableUSB(): Promise<void>`
-- `updateOS(): Promise<void>`
+- `getUSBItunesStatus(): Promise<any>`
+- `getHttpProxyStatus(): Promise<any>`
+- `getFunctionRestrictions(deviceId: number): Promise<DevicePermissions | undefined>`
+- `refreshLocation(): Promise<boolean>`
+- `setPermissions(permissions: DevicePermissions): Promise<boolean>`
+- `setWallpaper(changeable: boolean, wallpaper?: number | string): Promise<boolean>`
+- `enableProxy(): Promise<boolean>` / `disableProxy(): Promise<boolean>`
+- `enableUSB(): Promise<boolean>` / `disableUSB(): Promise<boolean>`
+- `updateOS(): Promise<boolean>`
 - `lockMac(phoneNumber: string, content: string, pin: string): Promise<boolean>`
 - `restartDevice(): Promise<boolean>`
 
 #### `AppleSeekDreamMDM`
 - `getEscrowKey(): Promise<string | undefined>`
-- `refreshLocation(): Promise<void>`
-- `setPermissions(permissions: DevicePermissions): Promise<void>`
-- `enableProxy(): Promise<void>` / `disableProxy(): Promise<void>`
-- `enableUSB(): Promise<void>` / `disableUSB(): Promise<void>`
-- `updateOS(): Promise<void>`
+- `refreshLocation(): Promise<boolean>`
+
+> **Note:** `removeMDM`, `hideApp`, `setPermissions`, `enableProxy`, `disableProxy`, `enableUSB`, `disableUSB`, and `updateOS` currently throw `"not_implemented"` on `AppleSeekDreamMDM`.
 
 #### `AndroidMDM`
 - `setADB(enabled: boolean): Promise<boolean>`
@@ -353,6 +368,20 @@ All MDM client classes implement the common `IMDM` interface:
 #### `AndroidOEMMDM`
 - `enroll(): Promise<number>` — Registers / uploads device inventory to OEM server.
 - `sendMessage(phoneNumber: string, content: string): Promise<boolean>` — Sends notification message to OEM device.
+
+---
+
+## Error Handling
+
+The SDK exports typed error classes for device lookup failures:
+
+| Class | `code` | Extra Properties | Description |
+| :--- | :--- | :--- | :--- |
+| `MDMError` | `string` | — | Base error class extending `Error`. |
+| `DeviceNotFoundError` | `"device_not_found"` | `query?: MDMQuery` | Thrown when no matching device is found. |
+| `MultipleDevicesFoundError` | `"multiple_devices_found"` | `count: number`, `query?: MDMQuery` | Thrown when a device lookup matches multiple records. |
+
+> **Note:** Provider `getDevice()` methods catch and log lookup errors and return `undefined`, whereas lower-level methods such as `AppleMDM._getDevice()` rethrow `DeviceNotFoundError` and `MultipleDevicesFoundError`.
 
 ---
 
@@ -384,7 +413,7 @@ export type MDMDevice = {
   description: string;
   serialNumber: string;
   activationLockStatus: 0 | 1;
-  functionRestrictData: string;
+  functionRestrictData: string | null;
   httpProxyStatus: 0 | 1;
   phoneModel: string;
   commandContentList: string[] | null;
@@ -418,15 +447,29 @@ export type DevicePermissions = {
 
 ```ts
 export const OEM_BRANDS = [
+  "honor",
   "infinix",
   "iqoo",
+  "nubia",
   "oppo",
   "realme",
   "tecno",
   "vivo",
   "xiaomi",
+  "xiaomii",
 ] as const;
 ```
+
+| `subBrand` | Underlying OEM API |
+| :--- | :--- |
+| `honor` | Honor Device Lock |
+| `infinix` / `tecno` | Transsion |
+| `iqoo` / `vivo` | Vivo VTrust |
+| `nubia` | Nubia / ZTE VDMS |
+| `oppo` | Oppo |
+| `realme` | Realme |
+| `xiaomi` | Xiaomi Trustonic |
+| `xiaomii` | Xiaomi MiGuard |
 
 ---
 
@@ -440,7 +483,14 @@ import {
   IMDM,
   MDMQuery,
   MDMDevice,
+  MDMDeviceDetail,
+  DeviceLocation,
+  DevicePermissions,
   DeviceStatus,
+  Wallpaper,
+  MDMError,
+  DeviceNotFoundError,
+  MultipleDevicesFoundError,
   AppleMDM,
   AppleChewLabxMDM,
   AppleMDMLockPhoneMDM,
