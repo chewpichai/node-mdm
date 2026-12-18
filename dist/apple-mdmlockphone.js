@@ -218,7 +218,9 @@ class AppleMDMLockPhoneMDM {
                 usbItunesStatus,
                 deviceCapacity: `${device.capacity}GB`,
                 osVersion: device.sosversion,
-                lastOnlineTime: (0, dayjs_1.default)(device.tlastusetime).format("YYYYMMDDHHmmss"),
+                lastOnlineTime: (0, dayjs_1.default)(device.tlastusetime)
+                    .subtract(7, "hours")
+                    .format("YYYYMMDDHHmmss"),
             };
         }
         catch (error) {

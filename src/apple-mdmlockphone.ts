@@ -266,7 +266,9 @@ export class AppleMDMLockPhoneMDM implements IMDM {
         usbItunesStatus,
         deviceCapacity: `${device.capacity}GB`,
         osVersion: device.sosversion,
-        lastOnlineTime: dayjs(device.tlastusetime).format("YYYYMMDDHHmmss"),
+        lastOnlineTime: dayjs(device.tlastusetime)
+          .subtract(7, "hours")
+          .format("YYYYMMDDHHmmss"),
       };
     } catch (error) {
       logger.warn(
